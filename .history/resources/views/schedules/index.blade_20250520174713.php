@@ -1,0 +1,262 @@
+@extends('layouts.app')
+
+@section('content')
+<div class="min-h-screen bg-gray-100 py-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <!-- Header Section -->
+        <div class="flex justify-between items-center mb-6">
+            <h1 class="text-2xl font-semibold text-gray-800">Schedules</h1>
+            <button onclick="openModal()" class="inline-flex items-center px-4 py-2 bg-brand-300 hover:bg-brand-200 text-white rounded-lg transition-colors duration-200">
+                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path>
+                </svg>
+                Add Schedule
+            </button>
+        </div>
+
+        <!-- Bulk Actions -->
+        <form id="bulk-status-form" method="POST" action="{{ route('schedules.bulk-status') }}">
+            @csrf
+            <div class="flex items-center gap-2 mb-2">
+                <button id="activate-btn" type="submit" name="action" value="activate" class="px-3 py-1.5 bg-gray-300 text-gray-500 text-xs font-medium rounded transition-colors duration-200" disabled>Activate Selected</button>
+                <button id="inactivate-btn" type="submit" name="action" value="inactivate" class="px-3 py-1.5 bg-gray-300 text-gray-500 text-xs font-medium rounded transition-colors duration-200" disabled>Inactivate Selected</button>
+            </div>
+            <!-- Schedules Table -->
+            <div class="overflow-x-auto rounded-lg shadow">
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-4 py-3">
+                                <input type="checkbox" id="select-all-schedules">
+                            </th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Event</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Day</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time In</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Time Out</th>
+                            <th class="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        @forelse($schedules as $schedule)
+                        <tr class="hover:bg-gray-50 {{ !$schedule->is_active ? 'opacity-60 bg-gray-50' : '' }}">
+                            <td class="px-4 py-4 text-center">
+                                <input type="checkbox" name="schedule_ids[]" value="{{ $schedule->id }}" class="schedule-checkbox">
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">{{ $schedule->subject }}</td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                <span class="capitalize">{{ $schedule->day }}</span>
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                {{ $schedule->time_in_start }} - {{ $schedule->time_in_end }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
+                                {{ $schedule->time_out_start }} - {{ $schedule->time_out_end }}
+                            </td>
+                            <td class="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
+                                <div class="flex justify-end gap-2">
+                                    <a href="{{ route('schedules.edit', $schedule) }}" 
+                                       class="inline-flex items-center px-3 py-1.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-medium rounded transition-colors duration-200">
+                                        Edit
+                                    </a>
+                                    <button type="button" onclick="openDeleteModal('{{ route('schedules.destroy', $schedule) }}')"
+                                            class="inline-flex items-center px-3 py-1.5 bg-red-600 hover:bg-red-700 text-white text-xs font-medium rounded transition-colors duration-200">
+                                        Delete
+                                    </button>
+                                </div>
+                            </td>
+                        </tr>
+                        @empty
+                        <tr>
+                            <td colspan="6" class="px-6 py-4 whitespace-nowrap text-sm text-gray-500 text-center">No schedules found.</td>
+                        </tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+        </form>
+        <script>
+        function updateBulkButtons() {
+            const anyChecked = Array.from(document.querySelectorAll('.schedule-checkbox')).some(cb => cb.checked);
+            const activateBtn = document.getElementById('activate-btn');
+            const inactivateBtn = document.getElementById('inactivate-btn');
+            if (anyChecked) {
+                activateBtn.disabled = false;
+                inactivateBtn.disabled = false;
+                activateBtn.classList.remove('bg-gray-300', 'text-gray-500');
+                activateBtn.classList.add('bg-green-500', 'hover:bg-green-600', 'text-white');
+                inactivateBtn.classList.remove('bg-gray-300', 'text-gray-500');
+                inactivateBtn.classList.add('bg-red-500', 'hover:bg-red-600', 'text-white');
+            } else {
+                activateBtn.disabled = true;
+                inactivateBtn.disabled = true;
+                activateBtn.classList.add('bg-gray-300', 'text-gray-500');
+                activateBtn.classList.remove('bg-green-500', 'hover:bg-green-600', 'text-white');
+                inactivateBtn.classList.add('bg-gray-300', 'text-gray-500');
+                inactivateBtn.classList.remove('bg-red-500', 'hover:bg-red-600', 'text-white');
+            }
+        }
+        document.getElementById('select-all-schedules').addEventListener('change', function() {
+            const checked = this.checked;
+            document.querySelectorAll('.schedule-checkbox').forEach(cb => cb.checked = checked);
+            updateBulkButtons();
+        });
+        document.querySelectorAll('.schedule-checkbox').forEach(cb => {
+            cb.addEventListener('change', updateBulkButtons);
+        });
+        // Initial state
+        updateBulkButtons();
+        </script>
+    </div>
+</div>
+
+<!-- Add Schedule Modal -->
+<div id="scheduleModal" class="fixed inset-0 bg-gray-600 bg-opacity-50 hidden overflow-y-auto h-full w-full">
+    <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-xl bg-white">
+        <div class="flex flex-col">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-semibold text-gray-800">Add Schedule</h3>
+                <button onclick="closeModal()" class="text-gray-600 hover:text-gray-800">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <form action="{{ route('schedules.store') }}" method="POST" class="space-y-4">
+                @csrf
+                <div>
+                    <label for="subject" class="block text-sm font-medium text-gray-700 mb-1">Event</label>
+                    <input type="text" name="subject" id="subject" required
+                           class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-300">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Day</label>
+                    <div class="flex gap-4 items-center mb-2">
+                        <label class="inline-flex items-center">
+                            <input type="radio" name="day_type" value="current" checked
+                                   class="form-radio text-brand-300 focus:ring-brand-200">
+                            <span class="ml-2">Current Day</span>
+                        </label>
+                        <label class="inline-flex items-center">
+                            <input type="radio" name="day_type" value="specific"
+                                   class="form-radio text-brand-300 focus:ring-brand-200">
+                            <span class="ml-2">Specific Day</span>
+                        </label>
+                    </div>
+                    <div id="day-select-wrapper" style="display:none;">
+                        <select id="day-select" name="day" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-300 mb-2">
+                            <option value="">Select Day</option>
+                            <option value="monday">Monday</option>
+                            <option value="tuesday">Tuesday</option>
+                            <option value="wednesday">Wednesday</option>
+                            <option value="thursday">Thursday</option>
+                            <option value="friday">Friday</option>
+                            <option value="saturday">Saturday</option>
+                            <option value="sunday">Sunday</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Time In</label>
+                        <div class="space-y-2">
+                            <input type="time" name="time_in_start" required
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-300">
+                            <input type="time" name="time_in_end" required
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-300">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Time Out</label>
+                        <div class="space-y-2">
+                            <input type="time" name="time_out_start" required
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-300">
+                            <input type="time" name="time_out_end" required
+                                   class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-200 focus:border-brand-300">
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-center">
+                    <input type="checkbox" name="is_active" id="is_active"
+                           class="form-checkbox text-brand-300 focus:ring-brand-200">
+                    <label for="is_active" class="ml-2 text-sm text-gray-700">Active Schedule</label>
+                </div>
+
+                <div class="flex justify-end gap-3 mt-6">
+                    <button type="button" onclick="closeModal()"
+                            class="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 hover:bg-gray-200 rounded-lg transition-colors duration-200">
+                        Cancel
+                    </button>
+                    <button type="submit"
+                            class="px-4 py-2 text-sm font-medium text-white bg-brand-300 hover:bg-brand-200 rounded-lg transition-colors duration-200">
+                        Create Schedule
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Delete Confirmation Modal -->
+<x-delete-confirmation-modal 
+    title="Delete Schedule"
+    message="Are you sure you want to delete this schedule? This action cannot be undone."
+/>
+
+@if(session('success'))
+<div class="fixed bottom-4 right-4 bg-green-100 border border-green-400 text-green-700 px-4 py-3 rounded-lg shadow-lg" role="alert">
+    <p class="text-sm">{{ session('success') }}</p>
+</div>
+@endif
+
+@if(session('error'))
+<div class="fixed bottom-4 right-4 bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg shadow-lg" role="alert">
+    <p class="text-sm">{{ session('error') }}</p>
+</div>
+@endif
+
+<script>
+function openModal() {
+    document.getElementById('scheduleModal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+}
+
+function closeModal() {
+    document.getElementById('scheduleModal').classList.add('hidden');
+    document.body.style.overflow = 'auto';
+}
+
+// Close modal when clicking outside
+document.getElementById('scheduleModal').addEventListener('click', function(e) {
+    if (e.target === this) {
+        closeModal();
+    }
+});
+
+// Add logic for enabling/disabling and showing/hiding day select
+(function() {
+    const dayTypeRadios = document.querySelectorAll('input[name="day_type"]');
+    const daySelect = document.getElementById('day-select');
+    const daySelectWrapper = document.getElementById('day-select-wrapper');
+    function updateDaySelectState() {
+        const selectedValue = document.querySelector('input[name="day_type"]:checked').value;
+        if (selectedValue === 'specific') {
+            daySelectWrapper.style.display = '';
+            daySelect.required = true;
+        } else {
+            daySelectWrapper.style.display = 'none';
+            daySelect.required = false;
+            daySelect.value = '';
+        }
+    }
+    dayTypeRadios.forEach(radio => {
+        radio.addEventListener('change', updateDaySelectState);
+    });
+    // Initial state
+    updateDaySelectState();
+})();
+</script>
+@endsection 
