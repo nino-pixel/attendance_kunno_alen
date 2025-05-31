@@ -4,7 +4,7 @@ A comprehensive web-based system for managing student attendance, built with Lar
 
 ## System Overview
 
-The Student Attendance Management System is designed to streamline the process of tracking and managing student attendance in educational institutions. It provides a user-friendly interface for administrators to manage students, schedules, and attendance records efficiently.
+The Student Attendance Management System is designed to streamline the process of tracking and managing student attendance in educational institutions. It provides a user-friendly interface for administrators to manage students, schedules, and attendance records efficiently. 
 
 ### Key Features
 
